@@ -3,6 +3,10 @@
 <script src="/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
 <script src="/js/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
+<link href="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css" rel="stylesheet" type="text/css"/>
+<script src="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"></script>
+{{/* Network icon from the site logo (left 1480px of media/logo.png), for MatGUI's brand slot. */}}
+{{ $brandIcon := ((resources.Get "media/logo.png").Crop "1480x1390 TopLeft").Resize "x64 png" }}
 {{ $items := .Page.Params.dropdown_items }}
 {{ $endpoint := (index $items 0).backend }}
 <div class="container-fluid sparql-ui">
@@ -13,12 +17,6 @@
         {{ range $items }}
         <option data-backend="{{ .backend }}" value="{{ .query_path }}">{{ .query_label }}</option>
         {{ end }}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <select id="editor_select" class="form-select form-select-sm" aria-label="SPARQL editor">
-        <option value="matgui">MatGUI</option>
-        <option value="sib">SIB SPARQL editor</option>
       </select>
     </div>
     <div class="col-md-auto">
@@ -60,38 +58,9 @@
 
 <script>
   let yasgui;
-  const EDITORS = {
-    matgui: {css: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css",
-             js: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"},
-    sib: {module: "https://esm.sh/@sib-swiss/sparql-editor@0.2"},
-  };
-  // The editor libraries all define a global Yasgui, so only one loads per page: switching reloads with ?editor=.
-  const requestedEditor = new URLSearchParams(location.search).get("editor");
-  const editorName = requestedEditor in EDITORS ? requestedEditor : "matgui";
 
-  function loadScript(attrs) {
-    return new Promise((resolve, reject) => {
-      document.head.append(Object.assign(document.createElement("script"), attrs, {onload: resolve, onerror: reject}));
-    });
-  }
-
-  async function initEditor() {
-    const lib = EDITORS[editorName];
-    const container = document.getElementById("editor_container");
-    if (lib.module) {
-      // The SIB web component builds its own Yasgui; wait for it instead of creating one.
-      await loadScript({type: "module", src: lib.module});
-      const editor = document.createElement("sparql-editor");
-      editor.setAttribute("endpoint", "{{ $endpoint }}");
-      container.append(editor);
-      await customElements.whenDefined("sparql-editor");
-      while (!editor.yasgui) await new Promise(r => setTimeout(r, 100));
-      yasgui = editor.yasgui;
-      return;
-    }
-    document.head.append(Object.assign(document.createElement("link"), {rel: "stylesheet", href: lib.css}));
-    await loadScript({src: lib.js});
-    yasgui = new Yasgui(container, {
+  $(document).ready(function () {
+    yasgui = new Yasgui(document.getElementById("editor_container"), {
       requestConfig: {endpoint: ""},
       copyEndpointOnNewTab: false,
       resizeable: true,
@@ -100,20 +69,15 @@
       persistenceId: "matgui",
     });
     yasgui.getTab().setQuery("");
-  }
+    // MatGUI draws its brand once at startup; show KGI4NFDI in it, keeping MatGUI's name styling.
+    $('#editor_container .yasgui-brand').html(
+      '<img src="{{ $brandIcon.RelPermalink }}" alt="" style="height: 22px; width: auto;">' +
+      '<span class="yasgui-brand__name">KGI4<span>NFDI</span></span>');
 
-  $(document).ready(async function () {
-    $('#editor_select').val(editorName).on('change', function () {
-      const url = new URL(location.href);
-      url.searchParams.set("editor", this.value);
-      location.href = url;
-    });
     // Load Sparklis only when the builders are first opened.
     $('#query_builders').one('show.bs.modal', function () {
       $(this).find('iframe[data-src]').each(function () { this.src = this.dataset.src; });
     });
-
-    await initEditor();
 
     $('#examples_select').on('change', function () {
       execute_example_query($('#examples_select :selected'));
