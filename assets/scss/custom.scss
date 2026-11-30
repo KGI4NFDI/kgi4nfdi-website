@@ -128,7 +128,30 @@ display: none; position: fixed; bottom: 0; left: 0; width: 100%; background-colo
   color: var(--color-blue) !important;
   }
   }
-  
+
+  // Menu dropdowns continue the anthrazit navbar instead of Bootstrap's white box.
+  #navbar-main .main-menu-item .dropdown-menu {
+  background-color: var(--color-anthrazit) !important;
+  border: 0;
+  border-top: 2px solid var(--color-blue);
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  margin-top: 0;
+  padding: 0.35rem 0;
+
+  .dropdown-item {
+  background-color: transparent !important;
+  color: var(--color-white) !important;
+  font-family: "Fira Sans";
+  padding: 0.45rem 1.25rem;
+
+  &:focus,
+  &:hover {
+  background-color: var(--color-grey-40) !important;
+  color: var(--color-blue) !important;
+  }
+  }
+  }
+
   .article-title a {
     font-family: "Fira Sans";
   }
@@ -353,6 +376,13 @@ display: none; position: fixed; bottom: 0; left: 0; width: 100%; background-colo
   .status-in-preparation {
     color: #3d1600;
     background: #fed7aa;
+  }
+
+  /* KG registry page (query_control shortcode marks it .sparql-ui): span the 1320px
+     navbar/footer container instead of the theme's 1000px section column. */
+  .universal-wrapper:has(.sparql-ui) {
+    width: 100%;  /* theme fixes .universal-wrapper at 1000px from lg up */
+    max-width: 1320px;
   }
 
 .incubator-timeline {

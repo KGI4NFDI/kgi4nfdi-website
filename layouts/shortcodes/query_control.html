@@ -3,57 +3,93 @@
 <script src="/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
 <script src="/js/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
-<link href="https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.css" rel="stylesheet" type="text/css"/>
-<script src="https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.js"></script>
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-4">
-      <select id="examples_select" class="form-select form-select-sm" aria-label="">
+<link href="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css" rel="stylesheet" type="text/css"/>
+<script src="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"></script>
+{{/* Network icon from the site logo (left 1480px of media/logo.png), for MatGUI's brand slot. */}}
+{{ $brandIcon := ((resources.Get "media/logo.png").Crop "1480x1390 TopLeft").Resize "x64 png" }}
+{{ $items := .Page.Params.dropdown_items }}
+{{ $endpoint := (index $items 0).backend }}
+<div class="container-fluid sparql-ui">
+  <div class="row g-2 mb-2">
+    <div class="col-md-4">
+      <select id="examples_select" class="form-select form-select-sm" aria-label="Example query">
         <option selected disabled>Select Example Query</option>
-        {{ range .Page.Params.dropdown_items }}
+        {{ range $items }}
         <option data-backend="{{ .backend }}" value="{{ .query_path }}">{{ .query_label }}</option>
         {{ end }}
       </select>
-
+    </div>
+    <div class="col-md-auto">
+      <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sparnatural_modal">Build with Sparnatural</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sparklis_modal">Build with Sparklis</button>
     </div>
   </div>
   <div class="row">
-    <div class="col">
-      <div id="yasgui_div" style="width: 100%;"></div>
+    <div class="col" id="editor_container"></div>
+  </div>
+</div>
+
+<div class="modal fade" id="sparnatural_modal" tabindex="-1" aria-labelledby="sparnatural_modal_title" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sparnatural_modal_title">Visual query builder (<a href="https://sparnatural.eu" target="_blank" rel="noopener">Sparnatural</a>)</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {{ partial "sparnatural.html" (dict "endpoint" $endpoint "config" (printf "%ssparnatural_config.ttl" .Page.RelPermalink)) }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="sparklis_modal" tabindex="-1" aria-labelledby="sparklis_modal_title" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sparklis_modal_title">Natural language query builder (<a href="https://github.com/sebferre/sparklis" target="_blank" rel="noopener">Sparklis</a>)</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {{/* intentional_init_concepts=false: suggest classes found in the data, not only declared owl/rdfs classes. */}}
+        {{ $sparklis := printf "/sparklis/osparklis.html?title=%s&endpoint=%s&intentional_init_concepts=false&logging=false" (replace ("KGI4NFDI KG Registry" | urlquery) "+" "%20") ($endpoint | urlquery) }}
+        <iframe data-src="{{ $sparklis }}" title="Sparklis query builder" style="width: 100%; height: 70vh; border: 0;"></iframe>
+        <a href="{{ $sparklis }}" target="_blank" rel="noopener">Open Sparklis full screen</a>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
   let yasgui;
-  let yasgui_options;
 
   $(document).ready(function () {
-    yasgui_options = {
+    yasgui = new Yasgui(document.getElementById("editor_container"), {
       requestConfig: {endpoint: ""},
       copyEndpointOnNewTab: false,
       resizeable: true,
       autofocus: true,
-    }
-    yasgui = new Yasgui(document.getElementById("yasgui_div"), yasgui_options);
+      // own key: do not load tabs saved by the old Zazuko Yasgui
+      persistenceId: "matgui",
+      {{- with site.Params.ai_proxy }}{{ if .url }}
+      // The site's AI service (LiteLLM proxy, site param ai_proxy); the key stays on that server.
+      ai: {proxy: {url: {{ .url }}, model: {{ .model }}, label: {{ .label }}, privacyUrl: {{ .privacy_url | relURL }}}},
+      {{- end }}{{ end }}
+    });
     yasgui.getTab().setQuery("");
+    // MatGUI draws its brand once at startup; show KGI4NFDI in it, keeping MatGUI's name styling.
+    $('#editor_container .yasgui-brand').html(
+      '<img src="{{ $brandIcon.RelPermalink }}" alt="" style="height: 22px; width: auto;">' +
+      '<span class="yasgui-brand__name">KGI4<span>NFDI</span></span>');
 
-    $('#examples_select')
-      .on('change', function () {
-        let enforced_endpoint = $('#examples_select option:selected').attr("data-backend");
-        if (enforced_endpoint) {
-          $("#endpoints_select").val(enforced_endpoint);
-        }
-        execute_example_query($('#examples_select :selected'));
-      }).on('load', function () {
-      let enforced_endpoint = $('#examples_select option:selected').attr("data-backend");
-      if (enforced_endpoint) {
-        $("#endpoints_select").val(enforced_endpoint);
-      }
-      execute_example_query($('#examples_select :selected'));
+    // Load Sparklis only when its modal is first opened.
+    $('#sparklis_modal').one('show.bs.modal', function () {
+      $(this).find('iframe[data-src]').each(function () { this.src = this.dataset.src; });
     });
 
-
+    $('#examples_select').on('change', function () {
+      execute_example_query($('#examples_select :selected'));
+    });
   })
 
   function execute_example_query(select_obj) {
@@ -84,4 +120,3 @@
     display: none !important;
   }
 </style>
-

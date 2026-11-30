@@ -133,6 +133,14 @@ extensions:
   academicons:
     enable: true
 
+# AI service for MatGUI on the KG registry page: a LiteLLM proxy, deployed separately (not in this repo).
+# Leave url empty until it is deployed; visitors can still add their own AI key in MatGUI.
+ai_proxy:
+  url: 'https://litellm.dev.kgi.services.base4nfdi.de/v1' # e.g. https://<AI host>/v1
+  model: kgi-assistant       # = PUBLIC_MODEL_NAME of the LiteLLM proxy
+  label: KGI4NFDI AI
+  privacy_url: https://www.zbmed.de/en/privacy-policy   # shown in MatGUI before anything is sent
+
 # Citation style
 
 publications:
