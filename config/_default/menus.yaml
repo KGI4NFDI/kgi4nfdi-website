@@ -1,70 +1,70 @@
 # Navigation Links
-#   To link a homepage widget, specify the URL as a hash `#` followed by the filename of the
-#     desired widget in your `content/home/` folder.
+#   An item with an `identifier` and no `url` becomes a dropdown; items with
+#     `parent: <identifier>` appear inside it.
 #   The weight parameter defines the order that the links will appear in.
 
 main:
-  - name: KG Registry
-    url: kg_registry
+  - name: Knowledge Graphs
+    identifier: registry
     weight: 10
 
-  - name: Contribute
+  - name: SPARQL Endpoint
+    parent: registry
+    url: kg_registry
+    weight: 1
+
+  - name: Contribute to KG Registry
+    parent: registry
     url: contribute
+    weight: 2
+
+  - name: KG Monitor ↗
+    parent: registry
+    url: https://monitor.dev.kgi.services.base4nfdi.de/
+    weight: 3
+
+  - name: Services
+    identifier: services
     weight: 20
 
   - name: Consultancy
+    parent: services
     url: consultancy
-    weight: 30
+    weight: 1
+
+  - name: Incubators
+    parent: services
+    url: incubators
+    weight: 2
+
+  - name: KG Guidelines ↗
+    parent: services
+    url: https://kgi4nfdi.github.io/Guidelines/
+    weight: 3
 
   - name: Showcases
     url: showcases
+    weight: 30
+
+  - name: About
+    identifier: about
     weight: 40
 
-  - name: Incubators
-    url: incubators
-    weight: 45
-
-  - name: KG Guidelines
-    #url: kg_guidelines
-    url: https://kgi4nfdi.github.io/Guidelines/
-    weight: 50
+  - name: About KGI4NFDI
+    parent: about
+    url: about
+    weight: 1
 
   - name: Team
+    parent: about
     url: team
-    weight: 55
+    weight: 2
 
-  - name: Github
+  - name: Contact
+    parent: about
+    url: contact
+    weight: 3
+
+  - name: GitHub
     url: https://github.com/KGI4NFDI
-    weight: 60
-
-  #- name: About
-   # url: about
-   # weight: 60
-
-
-
-
-#  - name: News
-#    url: news
-#    weight: 20
-#  - name: Publications
-#    url: publications
-#    weight: 30
-#  - name: Training Material
-#    url: training-material
-#    weight: 40
-#  - name: Docs
-#    url: docs
-#    weight: 50
-#  - name: PID Services/Provider
-#    url: pid-services-provider
-#    weight: 60
-#  - name: Events
-#    url: event
-#    weight: 70
-#  - name: People
-#    url: people
-#    weight: 80
-  #  - name: Contact
-  #    url: contact
-  #    weight: 90
+    weight: 50
