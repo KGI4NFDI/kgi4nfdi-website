@@ -18,7 +18,6 @@
     <div class="col-md-3">
       <select id="editor_select" class="form-select form-select-sm" aria-label="SPARQL editor">
         <option value="matgui">MatGUI</option>
-        <option value="yasgui">Yasgui</option>
         <option value="sib">SIB SPARQL editor</option>
       </select>
     </div>
@@ -64,8 +63,6 @@
   const EDITORS = {
     matgui: {css: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css",
              js: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"},
-    yasgui: {css: "https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.css",
-             js: "https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.js"},
     sib: {module: "https://esm.sh/@sib-swiss/sparql-editor@0.2"},
   };
   // The editor libraries all define a global Yasgui, so only one loads per page: switching reloads with ?editor=.
@@ -99,8 +96,8 @@
       copyEndpointOnNewTab: false,
       resizeable: true,
       autofocus: true,
-      // each editor keeps its own saved tabs; Yasgui keeps the original default key
-      ...(editorName !== "yasgui" && {persistenceId: editorName}),
+      // own key: do not load tabs saved by the old Zazuko Yasgui
+      persistenceId: "matgui",
     });
     yasgui.getTab().setQuery("");
   }
