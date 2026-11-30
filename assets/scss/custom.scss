@@ -355,10 +355,9 @@ display: none; position: fixed; bottom: 0; left: 0; width: 100%; background-colo
     background: #fed7aa;
   }
 
-  /* Pages that embed a SPARQL UI (shortcodes mark it .sparql-ui): span the 1320px
-     navbar/footer container instead of the theme's 1000px (section) or 760px (page) column. */
-  .universal-wrapper:has(.sparql-ui),
-  .article-container:has(.sparql-ui) {
+  /* KG registry page (query_control shortcode marks it .sparql-ui): span the 1320px
+     navbar/footer container instead of the theme's 1000px section column. */
+  .universal-wrapper:has(.sparql-ui) {
     width: 100%;  /* theme fixes .universal-wrapper at 1000px from lg up */
     max-width: 1320px;
   }
