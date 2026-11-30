@@ -52,7 +52,7 @@
       </div>
       <div class="modal-body">
         {{/* intentional_init_concepts=false: suggest classes found in the data, not only declared owl/rdfs classes. */}}
-        {{ $sparklis := printf "/sparklis/osparklis.html?title=%s&endpoint=%s&intentional_init_concepts=false" (replace ("KGI4NFDI KG Registry" | urlquery) "+" "%20") ($endpoint | urlquery) }}
+        {{ $sparklis := printf "/sparklis/osparklis.html?title=%s&endpoint=%s&intentional_init_concepts=false&logging=false" (replace ("KGI4NFDI KG Registry" | urlquery) "+" "%20") ($endpoint | urlquery) }}
         <iframe data-src="{{ $sparklis }}" title="Sparklis query builder" style="width: 100%; height: 70vh; border: 0;"></iframe>
         <a href="{{ $sparklis }}" target="_blank" rel="noopener">Open Sparklis full screen</a>
       </div>
