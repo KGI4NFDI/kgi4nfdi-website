@@ -1,0 +1,83 @@
+{{/* Sparnatural: it builds and runs the query; a plain table shows the results. Context: dict with endpoint, config (URL of the SHACL config). */}}
+<link href="https://cdn.jsdelivr.net/npm/sparnatural@14/dist/browser/sparnatural.css" rel="stylesheet" type="text/css"/>
+<script src="https://cdn.jsdelivr.net/npm/sparnatural@14/dist/browser/sparnatural.js"></script>
+
+<spar-natural src="{{ .config }}" endpoint="{{ .endpoint }}" lang="en" defaultLang="en" limit="1000"></spar-natural>
+
+<details id="sparnatural-query" class="my-3">
+  <summary>Generated SPARQL</summary>
+  <pre><code></code></pre>
+</details>
+<p id="sparnatural-status" class="text-muted" role="status"></p>
+<div class="table-responsive">
+  <table id="sparnatural-results" class="table table-sm table-striped"></table>
+</div>
+
+<script>
+  const sparnatural = document.querySelector("spar-natural");
+  const queryCode = document.querySelector("#sparnatural-query code");
+  const status = document.getElementById("sparnatural-status");
+  const table = document.getElementById("sparnatural-results");
+  let query = "";
+
+  sparnatural.addEventListener("queryUpdated", e => {
+    query = sparnatural.expandSparql(e.detail.queryString);
+    queryCode.textContent = query;
+  });
+
+  sparnatural.addEventListener("reset", () => {
+    query = "";
+    queryCode.textContent = "";
+    status.textContent = "";
+    table.replaceChildren();
+  });
+
+  sparnatural.addEventListener("submit", () => {
+    sparnatural.disablePlayBtn();
+    status.textContent = "Running query…";
+    const started = performance.now();
+    sparnatural.executeSparql(query, data => {
+      sparnatural.enablePlayBtn();
+      renderResults(data);
+      const rows = data.results.bindings.length;
+      status.textContent = `${rows} result${rows === 1 ? "" : "s"} in ${((performance.now() - started) / 1000).toFixed(2)} s`;
+    }, error => {
+      sparnatural.enablePlayBtn();
+      table.replaceChildren();
+      // error is a failed Response or a message string
+      status.textContent = "Query failed: " + (error.status ? `HTTP ${error.status} ${error.statusText}` : error);
+    });
+  });
+
+  // Results come from the endpoint: build cells with textContent, link only http(s) IRIs.
+  function renderResults(data) {
+    const vars = data.head.vars;
+    const head = document.createElement("thead");
+    const headRow = head.insertRow();
+    for (const v of vars) {
+      const th = document.createElement("th");
+      th.textContent = v;
+      headRow.append(th);
+    }
+    const body = document.createElement("tbody");
+    for (const binding of data.results.bindings) {
+      const row = body.insertRow();
+      for (const v of vars) {
+        const cell = row.insertCell();
+        const term = binding[v];
+        if (!term) continue;
+        if (term.type === "uri" && /^https?:\/\//.test(term.value)) {
+          const a = document.createElement("a");
+          a.href = term.value;
+          a.textContent = term.value;
+          a.target = "_blank";
+          a.rel = "noopener";
+          cell.append(a);
+        } else {
+          cell.textContent = term.value;
+        }
+      }
+    }
+    table.replaceChildren(head, body);
+  }
+</script>

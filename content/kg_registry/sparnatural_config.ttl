@@ -1,0 +1,103 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dash:   <http://datashapes.org/dash#> .
+@prefix core:   <http://data.sparna.fr/ontologies/sparnatural-config-core#> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix this:   <https://kgi4nfdi.github.io/sparnatural/kg_registry#> .
+
+# Sparnatural SHACL config for the KGI4NFDI KG registry endpoint.
+# Covers the classes/properties found in the endpoint. dct:publisher, dct:creator and
+# dcat:contactPoint are left out: they point to unlabelled Wikidata IRIs.
+
+this:Dataset a sh:NodeShape ;
+  sh:targetClass dcat:Dataset ;
+  rdfs:label "Knowledge graph"@en ;
+  sh:order 1 ;
+  sh:property this:Dataset_title, this:Dataset_description, this:Dataset_landingPage,
+              this:Dataset_conformsTo, this:Dataset_distribution, this:Dataset_servedBy .
+
+this:Dataset_title
+  sh:path dct:title ;
+  sh:name "title"@en ;
+  sh:order 1 ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty ;
+  dash:propertyRole dash:LabelRole .
+
+this:Dataset_description
+  sh:path dct:description ;
+  sh:name "description"@en ;
+  sh:order 2 ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:Dataset_landingPage
+  sh:path dcat:landingPage ;
+  sh:name "landing page"@en ;
+  sh:order 3 ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:Dataset_conformsTo
+  sh:path dct:conformsTo ;
+  sh:name "conforms to"@en ;
+  sh:order 4 ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:Dataset_distribution
+  sh:path dcat:distribution ;
+  sh:name "has distribution"@en ;
+  sh:order 5 ;
+  sh:class dcat:Distribution ;
+  dash:searchWidget core:NonSelectableProperty .
+
+this:Dataset_servedBy
+  sh:path [ sh:inversePath dcat:servesDataset ] ;
+  sh:name "served by"@en ;
+  sh:order 6 ;
+  sh:class dcat:DataService ;
+  dash:searchWidget core:NonSelectableProperty .
+
+this:DataService a sh:NodeShape ;
+  sh:targetClass dcat:DataService ;
+  rdfs:label "SPARQL endpoint"@en ;
+  sh:order 2 ;
+  sh:property this:DataService_endpointURL, this:DataService_servesDataset .
+
+this:DataService_endpointURL
+  sh:path dcat:endpointURL ;
+  sh:name "endpoint URL"@en ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:DataService_servesDataset
+  sh:path dcat:servesDataset ;
+  sh:name "serves"@en ;
+  sh:class dcat:Dataset ;
+  dash:searchWidget core:ListProperty .
+
+this:Distribution a sh:NodeShape ;
+  sh:targetClass dcat:Distribution ;
+  rdfs:label "Distribution"@en ;
+  sh:order 3 ;
+  sh:property this:Distribution_downloadURL, this:Distribution_accessURL .
+
+this:Distribution_downloadURL
+  sh:path dcat:downloadURL ;
+  sh:name "download URL"@en ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:Distribution_accessURL
+  sh:path dcat:accessURL ;
+  sh:name "access URL"@en ;
+  sh:node this:Text ;
+  dash:searchWidget core:SearchProperty .
+
+this:Text a sh:NodeShape ;
+  sh:nodeKind sh:Literal ;
+  rdfs:label "Text"@en .

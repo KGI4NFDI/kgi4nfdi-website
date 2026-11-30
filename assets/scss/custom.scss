@@ -354,3 +354,9 @@ display: none; position: fixed; bottom: 0; left: 0; width: 100%; background-colo
     color: #3d1600;
     background: #fed7aa;
   }
+
+  /* Article pages that embed a SPARQL UI (shortcodes mark it .sparql-ui):
+     use the 1000px width of the KG Registry page instead of the 760px article column. */
+  .article:has(.sparql-ui) .article-container {
+    max-width: 1000px;
+  }

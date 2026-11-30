@@ -3,57 +3,124 @@
 <script src="/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
 <script src="/js/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
-<link href="https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.css" rel="stylesheet" type="text/css"/>
-<script src="https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.js"></script>
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-4">
-      <select id="examples_select" class="form-select form-select-sm" aria-label="">
+{{ $items := .Page.Params.dropdown_items }}
+{{ $endpoint := (index $items 0).backend }}
+<div class="container-fluid sparql-ui">
+  <div class="row g-2 mb-2">
+    <div class="col-md-4">
+      <select id="examples_select" class="form-select form-select-sm" aria-label="Example query">
         <option selected disabled>Select Example Query</option>
-        {{ range .Page.Params.dropdown_items }}
+        {{ range $items }}
         <option data-backend="{{ .backend }}" value="{{ .query_path }}">{{ .query_label }}</option>
         {{ end }}
       </select>
-
+    </div>
+    <div class="col-md-3">
+      <select id="editor_select" class="form-select form-select-sm" aria-label="SPARQL editor">
+        <option value="matgui">MatGUI</option>
+        <option value="yasgui">Yasgui</option>
+        <option value="sib">SIB SPARQL editor</option>
+      </select>
+    </div>
+    <div class="col-md-auto">
+      <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#query_builders">
+        Build a query without SPARQL
+      </button>
     </div>
   </div>
   <div class="row">
-    <div class="col">
-      <div id="yasgui_div" style="width: 100%;"></div>
+    <div class="col" id="editor_container"></div>
+  </div>
+</div>
+
+<div class="modal fade" id="query_builders" tabindex="-1" aria-labelledby="query_builders_title" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="query_builders_title">Query builders</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <h6>Natural language (<a href="https://github.com/sebferre/sparklis" target="_blank" rel="noopener">Sparklis</a>)</h6>
+            {{/* intentional_init_concepts=false: suggest classes found in the data, not only declared owl/rdfs classes. */}}
+            {{ $sparklis := printf "/sparklis/osparklis.html?title=%s&endpoint=%s&intentional_init_concepts=false" (replace ("KGI4NFDI KG Registry" | urlquery) "+" "%20") ($endpoint | urlquery) }}
+            <iframe data-src="{{ $sparklis }}" title="Sparklis query builder" style="width: 100%; height: 75vh; border: 0;"></iframe>
+            <a href="{{ $sparklis }}" target="_blank" rel="noopener">Open Sparklis full screen</a>
+          </div>
+          <div class="col-lg-6">
+            <h6>Visual (<a href="https://sparnatural.eu" target="_blank" rel="noopener">Sparnatural</a>)</h6>
+            {{ partial "sparnatural.html" (dict "endpoint" $endpoint "config" (printf "%ssparnatural_config.ttl" .Page.RelPermalink)) }}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
   let yasgui;
-  let yasgui_options;
+  const EDITORS = {
+    matgui: {css: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css",
+             js: "https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"},
+    yasgui: {css: "https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.css",
+             js: "https://cdn.jsdelivr.net/npm/@zazuko/yasgui@4/build/yasgui.min.js"},
+    sib: {module: "https://esm.sh/@sib-swiss/sparql-editor@0.2"},
+  };
+  // The editor libraries all define a global Yasgui, so only one loads per page: switching reloads with ?editor=.
+  const requestedEditor = new URLSearchParams(location.search).get("editor");
+  const editorName = requestedEditor in EDITORS ? requestedEditor : "matgui";
 
-  $(document).ready(function () {
-    yasgui_options = {
+  function loadScript(attrs) {
+    return new Promise((resolve, reject) => {
+      document.head.append(Object.assign(document.createElement("script"), attrs, {onload: resolve, onerror: reject}));
+    });
+  }
+
+  async function initEditor() {
+    const lib = EDITORS[editorName];
+    const container = document.getElementById("editor_container");
+    if (lib.module) {
+      // The SIB web component builds its own Yasgui; wait for it instead of creating one.
+      await loadScript({type: "module", src: lib.module});
+      const editor = document.createElement("sparql-editor");
+      editor.setAttribute("endpoint", "{{ $endpoint }}");
+      container.append(editor);
+      await customElements.whenDefined("sparql-editor");
+      while (!editor.yasgui) await new Promise(r => setTimeout(r, 100));
+      yasgui = editor.yasgui;
+      return;
+    }
+    document.head.append(Object.assign(document.createElement("link"), {rel: "stylesheet", href: lib.css}));
+    await loadScript({src: lib.js});
+    yasgui = new Yasgui(container, {
       requestConfig: {endpoint: ""},
       copyEndpointOnNewTab: false,
       resizeable: true,
       autofocus: true,
-    }
-    yasgui = new Yasgui(document.getElementById("yasgui_div"), yasgui_options);
+      // each editor keeps its own saved tabs; Yasgui keeps the original default key
+      ...(editorName !== "yasgui" && {persistenceId: editorName}),
+    });
     yasgui.getTab().setQuery("");
+  }
 
-    $('#examples_select')
-      .on('change', function () {
-        let enforced_endpoint = $('#examples_select option:selected').attr("data-backend");
-        if (enforced_endpoint) {
-          $("#endpoints_select").val(enforced_endpoint);
-        }
-        execute_example_query($('#examples_select :selected'));
-      }).on('load', function () {
-      let enforced_endpoint = $('#examples_select option:selected').attr("data-backend");
-      if (enforced_endpoint) {
-        $("#endpoints_select").val(enforced_endpoint);
-      }
-      execute_example_query($('#examples_select :selected'));
+  $(document).ready(async function () {
+    $('#editor_select').val(editorName).on('change', function () {
+      const url = new URL(location.href);
+      url.searchParams.set("editor", this.value);
+      location.href = url;
+    });
+    // Load Sparklis only when the builders are first opened.
+    $('#query_builders').one('show.bs.modal', function () {
+      $(this).find('iframe[data-src]').each(function () { this.src = this.dataset.src; });
     });
 
+    await initEditor();
 
+    $('#examples_select').on('change', function () {
+      execute_example_query($('#examples_select :selected'));
+    });
   })
 
   function execute_example_query(select_obj) {
@@ -84,4 +151,3 @@
     display: none !important;
   }
 </style>
-
