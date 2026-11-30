@@ -67,6 +67,10 @@
       autofocus: true,
       // own key: do not load tabs saved by the old Zazuko Yasgui
       persistenceId: "matgui",
+      {{- with site.Params.ai_proxy }}{{ if .url }}
+      // The site's AI service (deploy/ai-proxy); the key stays on that server.
+      ai: {proxy: {url: {{ .url }}, model: {{ .model }}, label: {{ .label }}, privacyUrl: {{ .privacy_url | relURL }}}},
+      {{- end }}{{ end }}
     });
     yasgui.getTab().setQuery("");
     // MatGUI draws its brand once at startup; show KGI4NFDI in it, keeping MatGUI's name styling.
