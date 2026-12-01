@@ -1,0 +1,31 @@
+PREFIX dcat:    <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wdt:     <http://www.wikidata.org/prop/direct/>
+# Federated query: KGs and publishers come from the KG registry,
+# publisher names, cities and coordinates come from Wikidata.
+# Open the Geo tab to see the publishers on a map.
+SELECT ?publisher ?publisherName ?coordinates
+       (GROUP_CONCAT(DISTINCT ?city; separator=", ") AS ?locatedIn)
+       (COUNT(DISTINCT ?dataset) AS ?kgCount)
+       (GROUP_CONCAT(DISTINCT ?title; separator=", ") AS ?kgs)
+WHERE {
+  # Local part: the KG registry
+  ?dataset a dcat:Dataset ;
+           dcterms:title ?title ;
+           dcterms:publisher ?publisher .
+
+  # Remote part: Wikidata
+  SERVICE <https://query.wikidata.org/sparql> {
+    ?publisher rdfs:label ?publisherName .
+    FILTER(LANG(?publisherName) = "en")
+    ?publisher wdt:P625 ?coordinates .
+    OPTIONAL {
+      ?publisher wdt:P131 ?cityItem .
+      ?cityItem rdfs:label ?city .
+      FILTER(LANG(?city) = "en")
+    }
+  }
+}
+GROUP BY ?publisher ?publisherName ?coordinates
+ORDER BY DESC(?kgCount) ?publisherName

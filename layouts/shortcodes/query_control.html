@@ -2,7 +2,7 @@
       crossorigin="anonymous">
 <script src="/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
-<script src="/js/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
+<script src="/js/jquery-4.1.0.min.js" crossorigin="anonymous"></script>
 <link href="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.css" rel="stylesheet" type="text/css"/>
 <script src="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6/build/yasgui.min.js"></script>
 {{/* Network icon from the site logo (left 1480px of media/logo.png), for MatGUI's brand slot. */}}
@@ -19,9 +19,33 @@
         {{ end }}
       </select>
     </div>
+    <div class="col-md-4">
+      {{/* Filled at load from the registry. Apply: one ticked endpoint becomes the current tab's endpoint;
+           several open a federated query (one SERVICE block each) run from the registry endpoint. */}}
+      <div class="dropdown" id="endpoint_picker">
+        <button class="form-select form-select-sm text-start" type="button" data-bs-toggle="dropdown"
+                data-bs-auto-close="outside" aria-expanded="false" id="endpoint_picker_label">KGI4NFDI KG Registry</button>
+        <div class="dropdown-menu w-100 p-2" aria-labelledby="endpoint_picker_label">
+          <div id="endpoint_options" style="max-height: 50vh; overflow-y: auto;">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="ep_registry" value="{{ $endpoint }}" data-title="KGI4NFDI KG Registry" checked>
+              <label class="form-check-label" for="ep_registry">KGI4NFDI KG Registry</label>
+            </div>
+          </div>
+          <hr class="my-2">
+          <button type="button" class="btn btn-sm btn-primary w-100" id="endpoint_apply">Apply</button>
+        </div>
+      </div>
+    </div>
     <div class="col-md-auto">
       <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sparnatural_modal">Build with Sparnatural</button>
       <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sparklis_modal">Build with Sparklis</button>
+    </div>
+  </div>
+  <div class="row mb-2">
+    <div class="col small" aria-live="polite">
+      <span class="text-muted">Selected endpoints:</span>
+      <span id="endpoint_selected_list"><span class="border rounded px-2 mr-1 me-1">KGI4NFDI KG Registry</span></span>
     </div>
   </div>
   <div class="row">
@@ -65,7 +89,7 @@
 
   $(document).ready(function () {
     yasgui = new Yasgui(document.getElementById("editor_container"), {
-      requestConfig: {endpoint: ""},
+      requestConfig: {endpoint: {{ $endpoint }}},
       copyEndpointOnNewTab: false,
       resizeable: true,
       autofocus: true,
@@ -90,7 +114,82 @@
     $('#examples_select').on('change', function () {
       execute_example_query($('#examples_select :selected'));
     });
+
+    $('#endpoint_options').on('change', 'input', update_endpoint_label);
+    $('#endpoint_apply').on('click', apply_endpoints);
+    load_endpoints();
   })
+
+  const registry_endpoint = {{ $endpoint }};
+
+  // List the KGs' SPARQL endpoints from the registry (the same query as the example).
+  function load_endpoints() {
+    $.get('query_examples/list_sparql_endpoints.rq').then(function (query) {
+      return $.ajax({url: registry_endpoint, data: {query: query}, headers: {Accept: 'application/sparql-results+json'}});
+    }).then(function (data) {
+      const list = $('#endpoint_options');
+      data.results.bindings.forEach(function (row, i) {
+        const id = 'ep_' + i;
+        const input = $('<input class="form-check-input" type="checkbox">').attr('id', id)
+          .val(row.endpoint.value).attr('data-title', row.title.value);
+        const label = $('<label class="form-check-label">').attr('for', id).text(row.title.value);
+        list.append($('<div class="form-check">').append(input, label));
+      });
+    }).fail(function (xhr, status, error) {
+      console.error('Error loading SPARQL endpoints:', error);
+    });
+  }
+
+  function checked_endpoints() {
+    return $('#endpoint_options input:checked').map(function () {
+      return {url: this.value, title: this.dataset.title};
+    }).get();
+  }
+
+  function update_endpoint_label() {
+    const picked = checked_endpoints();
+    $('#endpoint_picker_label').text(
+      picked.length === 0 ? 'Select SPARQL endpoints'
+        : picked.length === 1 ? picked[0].title
+        : picked.length + ' endpoints (federated)');
+    // Name every ticked endpoint; the URL shows on hover.
+    $('#endpoint_selected_list').empty().append(picked.length === 0
+      ? $('<span class="text-muted">').text('none')
+      : picked.map(function (ep) {
+          return $('<span class="border rounded px-2 mr-1 me-1">').attr('title', ep.url).text(ep.title);
+        }));
+  }
+
+  // Tick exactly the given endpoint, as when an example sets its own endpoint.
+  function select_endpoint(url) {
+    $('#endpoint_options input').each(function () { this.checked = this.value === url; });
+    update_endpoint_label();
+  }
+
+  function apply_endpoints() {
+    const picked = checked_endpoints();
+    if (picked.length === 0) return;
+    if (picked.length === 1) {
+      yasgui.getTab().setEndpoint(picked[0].url);
+    } else {
+      // Federated: run from the registry endpoint, one SERVICE block per remote KG.
+      const blocks = picked.map(function (ep, i) {
+        const n = i + 1;
+        const pattern = '  ?s' + n + ' ?p' + n + ' ?o' + n + ' .';
+        const comment = '  # ' + ep.title.replace(/\s+/g, ' ');
+        return ep.url === registry_endpoint
+          ? comment + ' (local)\n' + pattern
+          : comment + '\n  SERVICE <' + ep.url + '> {\n  ' + pattern + '\n  }';
+      });
+      const query = 'SELECT * WHERE {\n' + blocks.join('\n\n') +
+        '\n  # Join the parts on a shared variable, e.g. a Wikidata IRI or an ORCID.\n}\nLIMIT 10\n';
+      const tab = yasgui.addTab(true, {name: 'Federated query'});
+      tab.setQuery(query);
+      tab.setEndpoint(registry_endpoint);
+    }
+    // Close the menu via its toggle: the theme replaces window.bootstrap with v4, which lacks getOrCreateInstance.
+    if ($('#endpoint_picker .dropdown-menu').hasClass('show')) $('#endpoint_picker_label')[0].click();
+  }
 
   function execute_example_query(select_obj) {
     const query_path = select_obj.val();
@@ -106,6 +205,7 @@
         // Set query and endpoint
         tab.setQuery(data);
         tab.setEndpoint(backend);
+        select_endpoint(backend);
         // Execute
         tab.query();
       },

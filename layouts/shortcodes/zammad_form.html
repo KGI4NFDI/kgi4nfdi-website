@@ -1,0 +1,25 @@
+<script src="/js/jquery-4.1.0.min.js" crossorigin="anonymous"></script>
+
+<div id="zammad-feedback-form">form will be placed in here</div>
+
+<script id="zammad_form_script" src="https://zammad.dev.kgi.services.base4nfdi.de/assets/form/form.js"></script>
+
+<script>
+// Capture this jQuery now: the theme's vendor bundle loads later and replaces window.$, dropping the ZammadForm plugin.
+(function($) { $(function() {
+  $('#zammad-feedback-form').ZammadForm({
+    agreementMessage: 'Accept <a target="_blank" href="https://www.zbmed.de/datenschutzerklaerung">Data Privacy Policy & Acceptable Use Policy</a>',
+    messageTitle: 'Contact Form',
+    messageSubmit: 'Submit',
+    messageThankYou: 'Thank you for your inquiry (#%s)! We\'ll contact you as soon as possible.',
+    debug: true,
+    showTitle: false,
+    noCSS: true,
+    attachmentSupport: true
+  });
+  // Zammad renders unthemed controls; reuse the theme's Bootstrap classes so the form matches the site.
+  var $f = $('#zammad-feedback-form');
+  $f.find('button[type=submit]').addClass('btn-primary d-block ml-auto mt-3');
+  $f.find('.zammad-form-checkbox').addClass('mr-2');
+}); })(jQuery);
+</script>

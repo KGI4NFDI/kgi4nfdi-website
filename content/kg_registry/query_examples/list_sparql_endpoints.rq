@@ -1,0 +1,16 @@
+PREFIX dcat:    <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+SELECT ?dataset ?title ?endpoint
+WHERE {
+  ?dataset a dcat:Dataset ;
+           dcterms:title ?title .
+
+  # SPARQL endpoints are recorded on DataService nodes that serve the dataset
+  ?service a dcat:DataService ;
+           dcat:servesDataset ?dataset ;
+           dcat:endpointURL ?endpoint .
+
+  # Endpoints are stored as strings; skip notes such as "work in progress"
+  FILTER(STRSTARTS(STR(?endpoint), "http"))
+}
+ORDER BY LCASE(?title)
