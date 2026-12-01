@@ -160,9 +160,25 @@
         }));
   }
 
-  // Tick exactly the given endpoint, as when an example sets its own endpoint.
-  function select_endpoint(url) {
-    $('#endpoint_options input').each(function () { this.checked = this.value === url; });
+  // Tick exactly the given endpoints, as when an example sets its endpoint and SERVICE targets.
+  // A registered URL also matches a longer path below it (registry "https://sparql.dblp.org" vs SERVICE ".../sparql").
+  function select_endpoints(urls) {
+    const norm = function (u) { return u.replace(/\/+$/, ''); };
+    const matches = function (registered, used) {
+      return norm(used) === norm(registered) || norm(used).startsWith(norm(registered) + '/');
+    };
+    const inputs = $('#endpoint_options input');
+    inputs.each(function () {
+      const registered = this.value;
+      this.checked = urls.some(function (u) { return matches(registered, u); });
+    });
+    // A SERVICE endpoint that is not in the registry list still gets an entry, labelled by its URL.
+    urls.forEach(function (u, i) {
+      if (inputs.filter(function () { return matches(this.value, u); }).length) return;
+      const id = 'ep_extra_' + $('#endpoint_options input').length + '_' + i;
+      const input = $('<input class="form-check-input" type="checkbox" checked>').attr('id', id).val(u).attr('data-title', u);
+      $('#endpoint_options').append($('<div class="form-check">').append(input, $('<label class="form-check-label">').attr('for', id).text(u)));
+    });
     update_endpoint_label();
   }
 
@@ -205,7 +221,9 @@
         // Set query and endpoint
         tab.setQuery(data);
         tab.setEndpoint(backend);
-        select_endpoint(backend);
+        // Show the endpoint the query runs on plus every endpoint it federates to.
+        const services = Array.from(data.matchAll(/SERVICE\s+(?:SILENT\s+)?<([^>]+)>/gi), function (m) { return m[1]; });
+        select_endpoints([backend].concat(services));
         // Execute
         tab.query();
       },
