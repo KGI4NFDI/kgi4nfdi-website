@@ -8,7 +8,7 @@ main:
     identifier: registry
     weight: 10
 
-  - name: Contribute to KG Registry
+  - name: KG Registry & Contribution
     parent: registry
     url: contribute
     weight: 1
