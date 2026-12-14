@@ -1,13 +1,11 @@
-# IDEs
-.idea/
-
 # Hugo
 /resources/
 public/
 assets/jsconfig.json
 go.sum
-.hugo*
 
-# Ignore .DS_Store files of macOS
+.idea/
+.hugo*
 .DS_Store
 .claude
+.playwright-mcp

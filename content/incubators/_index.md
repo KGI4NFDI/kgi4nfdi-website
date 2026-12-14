@@ -9,7 +9,7 @@ sections:
       title: Incubators Calls
       subtitle: 1<sup>st</sup> Call for Incubator Projects
       text: |
-        Have you been wanting to apply Knowledge Graphs for use cases in your domain? Do you need support in such a process? The good news is that the KGI4NFDI project provides incubators, which are designed to facilitate Knowledge Graph implementation work via a structured process. Bring your use cases and some enthusiasm along the way and join us in this interesting process!
+        Have you been wanting to have a more machine readable, actionable, and, eventually, AI-ready representation of the collections in your domain? Do you need support in such a process? There are established processes to combine Knowledge Graphs with AI systems to create powerful and easy to use solutions. The good news is that the KGI4NFDI project provides incubators, which are designed to facilitate Knowledge Graph implementation work, including interactions with agentic systems, via a structured process. Bring your use cases and some enthusiasm along the way, and join us in this interesting process!
 
         ### How should you apply?
 
