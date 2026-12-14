@@ -46,6 +46,10 @@ main:
     url: showcases
     weight: 30
 
+  - name: Events
+    url: events
+    weight: 35
+
   - name: About
     identifier: about
     weight: 40
