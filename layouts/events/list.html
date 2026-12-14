@@ -1,0 +1,40 @@
+{{- define "main" -}}
+
+{{ partial "page_header.html" . }}
+
+{{/* An event is upcoming until it ends. The split is fixed at build time, so rebuild the site to move finished events to "Past". */}}
+{{ $upcoming := slice }}
+{{ $past := slice }}
+{{ range .Pages }}
+  {{ if ge (time (.Params.date_end | default .Date)).Unix now.Unix }}
+    {{ $upcoming = $upcoming | append . }}
+  {{ else }}
+    {{ $past = $past | append . }}
+  {{ end }}
+{{ end }}
+
+<div class="universal-wrapper">
+  {{ with .Content }}
+  <div class="row"><div class="col-lg-12"><div class="article-style">{{ . }}</div></div></div>
+  {{ end }}
+
+  <div class="row"><div class="col-lg-12"><h2 class="mt-3">Upcoming events</h2></div></div>
+  <div class="row"><div class="col-lg-12">
+    {{ range $i, $item := sort $upcoming "Date" "asc" }}
+      {{ partial "functions/render_view" (dict "page" $ "item" $item "view" "compact" "index" $i) }}
+    {{ else }}
+      <p class="text-muted">No upcoming events at the moment.</p>
+    {{ end }}
+  </div></div>
+
+  {{ with $past }}
+  <div class="row"><div class="col-lg-12"><h2 class="mt-5">Past events</h2></div></div>
+  <div class="row"><div class="col-lg-12">
+    {{ range $i, $item := sort . "Date" "desc" }}
+      {{ partial "functions/render_view" (dict "page" $ "item" $item "view" "compact" "index" $i) }}
+    {{ end }}
+  </div></div>
+  {{ end }}
+</div>
+
+{{- end -}}

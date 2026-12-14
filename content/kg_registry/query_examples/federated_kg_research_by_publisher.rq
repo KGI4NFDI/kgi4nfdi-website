@@ -1,0 +1,42 @@
+PREFIX dcat:    <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wdt:     <http://www.wikidata.org/prop/direct/>
+PREFIX dblp:    <https://dblp.org/rdf/schema#>
+PREFIX xsd:     <http://www.w3.org/2001/XMLSchema#>
+# Research question: Which institutions behind the registered KGs are most active
+# in knowledge graph research (papers since 2020 with "knowledge graph" in the title)?
+# Federated across three registered KGs:
+#   1. KG registry: the institutions that publish the registered KGs (Wikidata items)
+#   2. Wikidata:    researchers employed there (now or in the past) with a dblp author ID
+#   3. dblp:        their papers since 2020 with "knowledge graph" in the title
+SELECT ?institutionName
+       (COUNT(DISTINCT ?paper) AS ?kgPapers)
+       (COUNT(DISTINCT ?researcher) AS ?researchers)
+       (GROUP_CONCAT(DISTINCT ?kgTitle; separator=", ") AS ?registeredKGs)
+WHERE {
+  # 1. KG registry (runs locally first; its results are passed to the services)
+  ?dataset a dcat:Dataset ;
+           dcterms:title ?kgTitle ;
+           dcterms:publisher ?institution .
+
+  # 2. Wikidata
+  SERVICE <https://query.wikidata.org/sparql> {
+    ?researcher wdt:P108 ?institution ;
+                wdt:P2456 ?dblpId .
+    ?institution rdfs:label ?institutionName .
+    FILTER(LANG(?institutionName) = "en")
+  }
+
+  # 3. dblp, joined on the dblp author ID from Wikidata
+  BIND(IRI(CONCAT("https://dblp.org/pid/", ?dblpId)) AS ?dblpPerson)
+  SERVICE <https://sparql.dblp.org/sparql> {
+    ?paper dblp:authoredBy ?dblpPerson ;
+           dblp:title ?title ;
+           dblp:yearOfPublication ?year .
+    FILTER(?year >= "2020"^^xsd:gYear)
+    FILTER(CONTAINS(LCASE(?title), "knowledge graph"))
+  }
+}
+GROUP BY ?institutionName
+ORDER BY DESC(?kgPapers)
