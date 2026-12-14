@@ -8,14 +8,14 @@ main:
     identifier: registry
     weight: 10
 
-  - name: SPARQL Endpoint
-    parent: registry
-    url: kg_registry
-    weight: 1
-
   - name: Contribute to KG Registry
     parent: registry
     url: contribute
+    weight: 1
+
+  - name: SPARQL Endpoint
+    parent: registry
+    url: kg_registry
     weight: 2
 
   - name: KG Monitor ↗
