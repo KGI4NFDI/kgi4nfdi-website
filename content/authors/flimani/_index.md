@@ -21,7 +21,7 @@ organizations:
 # Short bio (displayed in user profile at end of posts) # don't forget to update also the bio at the bottom of this page!
 bio: Fidan Limani is a researcher engaged with (national) research data infrastructure projects since 2017. This includes research data management aspects and services implementation for
       different research communities, such as [KonsortSWD](https://www.konsortswd.de/) or [NFDI4DataScience](https://www.nfdi4datascience.de/). Another part of his research
-      includes the adoption of Knowledge Graphs as integration means for the scholarly research deliverables iof library environments.
+      includes the adoption of Knowledge Graphs as integration means for the scholarly research deliverables in library environments.
 
 interests:
   - Knowledge Graphs
@@ -85,4 +85,4 @@ highlight_name: true
 user_groups:
   - Principal Investigators # or Project Team Members
 ---
-Fidan Limani is a researcher engaged with (national) research data infrastructure projects since 2017. This includes research data management aspects and services implementation for different research communities, such as [KonsortSWD](https://www.konsortswd.de/) or [NFDI4DataScience](https://www.nfdi4datascience.de/). Another part of his research includes the adoption of Knowledge Graphs as integration means for the scholarly research deliverables iof library environments.
+Fidan Limani is a researcher engaged with (national) research data infrastructure projects since 2017. This includes research data management aspects and services implementation for different research communities, such as [KonsortSWD](https://www.konsortswd.de/) or [NFDI4DataScience](https://www.nfdi4datascience.de/). Another part of his research includes the adoption of Knowledge Graphs as integration means for the scholarly research deliverables in library environments.
