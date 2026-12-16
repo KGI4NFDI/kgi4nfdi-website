@@ -3,7 +3,7 @@
 # Add a real photo of yourself as avatar.jpg (or avatar.png) in the same folder.
 
 # Display name
-title: Muhammad Elhossary
+title: Dr. Muhammad Elhossary
 
 # Full name (for SEO and sorting on the Team page)
 first_name: Muhammad
