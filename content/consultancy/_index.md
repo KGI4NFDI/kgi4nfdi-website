@@ -16,7 +16,7 @@ sections:
         #### Consultancy Hour Schedule:
          
         - :calendar: Every 3rd Wednesday of the month from **15:00** to **16:00**.
-        - The next consultancy sessions will take place 21.10.2026, 18.11.2026 and 16.12.2026.
+        - The next consultancy sessions will take place 20.01.2027, 17.02.2027 and 17.03.2027.
         
           To join, use this [:link: Zoom Meeting](https://uni-mannheim.zoom-x.de/j/62449660255?pwd=6qSJqyFH9RTquIxXcoKJCf0RVZbYdJ.1), or use the following details:
             - :pushpin: Meeting ID: ```624 4966 0255```
